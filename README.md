@@ -6,8 +6,8 @@ GitHub Pages 提供問卷入口。Cloudflare Worker 使用同一個 Durable Obje
 
 ## 部署設定
 
-1. 修改 `worker/wrangler.toml` 裡的 `ALLOWED_ORIGIN`，填入 GitHub Pages 的網域與協定，例如 `https://example.github.io`。省略儲存庫路徑與尾端斜線。
-2. 在 `worker` 目錄以已登入 Cloudflare 的 Wrangler 執行 `npx wrangler deploy`。
+1. 在 Cloudflare Workers Builds 連接 `river0724/adr-survey`，Worker 名稱為 `adr-survey`，Root directory 選 `/`。
+2. 部署指令使用 `npx wrangler deploy`。如果使用已登入 Cloudflare 的 Wrangler，也可以直接在儲存庫根目錄執行相同指令。
 3. 把部署好的 `https://…workers.dev/assign` 填到 `index.html` 的 `assignment-endpoint`。將 `index.html` 放在 GitHub Pages 的發布目錄。
 4. 在測試用 Worker 上用不同瀏覽器資料驗證 1、2、18、19 的分派和重新開啟行為。正式收樣使用獨立的、尚未分派的 Worker，讓第一筆有效分派從序號 1 開始。
 
