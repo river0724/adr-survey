@@ -1,0 +1,101 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex, nofollow">
+  <meta name="referrer" content="no-referrer">
+  <meta name="assignment-endpoint" content="">
+  <title>自動配送機器人使用意願調查</title>
+</head>
+<body>
+  <main>
+    <p id="status" role="status">正在為您分配問卷版本，請稍候…</p>
+    <button id="retry" type="button" hidden>重新連線</button>
+    <noscript><p>請啟用 JavaScript 後重新開啟問卷入口。</p></noscript>
+  </main>
+
+  <script>
+    const surveys = [
+      "https://www.surveycake.com/s/NoMQy", // 1 A1
+      "https://www.surveycake.com/s/K2MBD", // 2 A2
+      "https://www.surveycake.com/s/3eN0D", // 3 B1
+      "https://www.surveycake.com/s/QlXbA", // 4 B2
+      "https://www.surveycake.com/s/PM7Oa", // 5 C1
+      "https://www.surveycake.com/s/RdR4m", // 6 C2
+      "https://www.surveycake.com/s/8rK81", // 7 D1
+      "https://www.surveycake.com/s/YNnDK", // 8 D2
+      "https://www.surveycake.com/s/WpYKe", // 9 E1
+      "https://www.surveycake.com/s/x6Lap", // 10 E2
+      "https://www.surveycake.com/s/0aWpO", // 11 F1
+      "https://www.surveycake.com/s/rVBy8", // 12 F2
+      "https://www.surveycake.com/s/kQdYY", // 13 G1
+      "https://www.surveycake.com/s/2pe1o", // 14 G2
+      "https://www.surveycake.com/s/D3Mzb", // 15 H1
+      "https://www.surveycake.com/s/G4rwl", // 16 H2
+      "https://www.surveycake.com/s/wdLlP", // 17 I1
+      "https://www.surveycake.com/s/0aWgO" // 18 I2
+    ];
+
+    const endpoint = document.querySelector('meta[name="assignment-endpoint"]').content.trim();
+    const status = document.getElementById("status");
+    const retry = document.getElementById("retry");
+    const storageKey = "adr-survey-visit:" + location.pathname.replace(/\/index\.html$/, "/");
+    let visitId;
+
+    function getVisitId() {
+      if (visitId) return visitId;
+
+      const newId = crypto.randomUUID();
+      try {
+        visitId = localStorage.getItem(storageKey);
+        if (!visitId) {
+          localStorage.setItem(storageKey, newId);
+          visitId = newId;
+        }
+      } catch {
+        visitId = newId;
+      }
+      return visitId;
+    }
+
+    async function openSurvey() {
+      if (!endpoint) {
+        status.textContent = "問卷入口尚未開放。";
+        return;
+      }
+
+      retry.hidden = true;
+      status.textContent = "正在為您分配問卷版本，請稍候…";
+      try {
+        const id = navigator.locks
+          ? await navigator.locks.request(storageKey, getVisitId)
+          : getVisitId();
+
+        const response = await fetch(endpoint, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ visitId: id }),
+          credentials: "omit",
+          cache: "no-store",
+          signal: AbortSignal.timeout(15000)
+        });
+
+        if (!response.ok) throw new Error("Assignment request failed");
+        const { version } = await response.json();
+        if (!Number.isInteger(version) || version < 1 || version > surveys.length) {
+          throw new Error("Invalid survey version");
+        }
+
+        location.replace(surveys[version - 1]);
+      } catch {
+        status.textContent = "目前無法連線至問卷入口，請再試一次。";
+        retry.hidden = false;
+      }
+    }
+
+    retry.addEventListener("click", openSurvey);
+    openSurvey();
+  </script>
+</body>
+</html>
